@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node / сборка клиента
+node_modules/
+dist/
+
+# IDE
+.idea/
+.vscode/
+
+# Временные файлы Word
+~$*
+
+# Логи и переменные окружения
+*.log
+.env
+
+# Личные материалы для защиты
+docs/razbor.docx
