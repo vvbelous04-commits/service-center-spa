@@ -7,6 +7,7 @@ import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
 import ClientsPage from './pages/ClientsPage.jsx'
+import ClientFormPage from './pages/ClientFormPage.jsx'
 import ServicesPage from './pages/ServicesPage.jsx'
 import EmployeesPage from './pages/EmployeesPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
@@ -41,7 +42,9 @@ export default function App() {
       <Route element={user ? <Layout user={user} setUser={setUser} /> : <Navigate to="/login" replace />}>
         <Route index element={<Navigate to="/orders" replace />} />
         <Route path="/orders" element={<OrdersPage />} />
-        <Route path="/clients" element={<ClientsPage />} />
+        <Route path="/clients" element={<ClientsPage user={user} />} />
+        <Route path="/clients/new" element={<ClientFormPage />} />
+        <Route path="/clients/:id/edit" element={<ClientFormPage />} />
         <Route path="/services" element={<ServicesPage />} />
         {/* раздел «Сотрудники» — только администратору */}
         <Route path="/employees" element={isAdmin ? <EmployeesPage /> : <Navigate to="/orders" replace />} />

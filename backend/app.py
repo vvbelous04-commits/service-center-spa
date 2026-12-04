@@ -1,6 +1,6 @@
 from flask import Flask, jsonify
 
-from routes import auth, health
+from routes import auth, clients, health
 from security import check_csrf
 
 app = Flask(__name__)
@@ -12,6 +12,7 @@ app.json.ensure_ascii = False
 # подключаем маршруты API
 app.register_blueprint(health.bp)
 app.register_blueprint(auth.bp)
+app.register_blueprint(clients.bp)
 
 # перед каждым запросом проверяем CSRF-токен (для POST, PUT, DELETE)
 app.before_request(check_csrf)
