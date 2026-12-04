@@ -5,3 +5,8 @@ export function formatDate(value) {
     day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
   })
 }
+
+// Цена в рублях: «4 500 ₽»
+export function formatPrice(value) {
+  return Number(value).toLocaleString('ru-RU') + ' ₽'
+}

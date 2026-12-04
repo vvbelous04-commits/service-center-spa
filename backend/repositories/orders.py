@@ -88,3 +88,36 @@ def update_status(order_id, status):
 def delete(order_id):
     # услуги заказа удалятся автоматически (ON DELETE CASCADE)
     db.query('DELETE FROM orders WHERE id = %s', (order_id,), fetch='none')
+
+
+# ---------- услуги в заказе (таблица order_services) ----------
+
+def get_services(order_id):
+    """Услуги заказа: название, количество и цена на момент добавления."""
+    return db.query(
+        'SELECT os.service_id, s.name, os.quantity, os.price '
+        'FROM order_services os JOIN services s ON s.id = os.service_id '
+        'WHERE os.order_id = %s ORDER BY s.name',
+        (order_id,),
+    )
+
+
+def has_service(order_id, service_id):
+    row = db.query('SELECT 1 FROM order_services WHERE order_id = %s AND service_id = %s',
+                   (order_id, service_id), fetch='one')
+    return row is not None
+
+
+def add_service(order_id, service_id, quantity, price):
+    db.query('INSERT INTO order_services (order_id, service_id, quantity, price) '
+             'VALUES (%s, %s, %s, %s)',
+             (order_id, service_id, quantity, price), fetch='none')
+    db.query('UPDATE orders SET updated_at = CURRENT_TIMESTAMP WHERE id = %s',
+             (order_id,), fetch='none')
+
+
+def remove_service(order_id, service_id):
+    db.query('DELETE FROM order_services WHERE order_id = %s AND service_id = %s',
+             (order_id, service_id), fetch='none')
+    db.query('UPDATE orders SET updated_at = CURRENT_TIMESTAMP WHERE id = %s',
+             (order_id,), fetch='none')

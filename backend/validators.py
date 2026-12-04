@@ -1,3 +1,4 @@
+import math
 import re
 
 # простая проверка формата email: что-то@что-то.что-то
@@ -82,4 +83,29 @@ def validate_order(data):
         return 'Опишите неисправность'
     if 'status' in data and data['status'] not in ORDER_STATUSES:
         return 'Некорректный статус'
+    return None
+
+
+def to_price(value):
+    """Цена из строки или числа (округляется до копеек); None, если это не число."""
+    try:
+        price = float(str(value).replace(',', '.'))
+    except (TypeError, ValueError):
+        return None
+    # «nan» и «inf» Python тоже считает числами — отсекаем их
+    if not math.isfinite(price):
+        return None
+    return round(price, 2)
+
+
+def validate_service(data):
+    """Проверяет услугу справочника. Возвращает текст ошибки или None."""
+    name = clean(data.get('name'))
+    price = to_price(data.get('price'))
+    if not name:
+        return 'Укажите название услуги'
+    if len(name) > 100:
+        return 'Название не длиннее 100 символов'
+    if price is None or price < 0 or price > 9999999:
+        return 'Цена — число от 0 до 9 999 999'
     return None

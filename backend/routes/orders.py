@@ -2,7 +2,7 @@ import math
 
 from flask import Blueprint, jsonify, request
 
-from repositories import clients, orders, reference
+from repositories import clients, orders, reference, services
 from security import admin_required, login_required
 from validators import ORDER_STATUSES, clean, to_int, validate_order
 
@@ -68,6 +68,7 @@ def get_order(order_id):
     order = orders.find_by_id(order_id)
     if order is None:
         return jsonify({'error': 'Заказ не найден'}), 404
+    order['services'] = orders.get_services(order_id)
     return jsonify(order)
 
 
@@ -118,3 +119,33 @@ def delete_order(order_id):
         return jsonify({'error': 'Заказ не найден'}), 404
     orders.delete(order_id)
     return jsonify({'result': 'ok'})
+
+
+@bp.post('/<int:order_id>/services')
+@login_required
+def add_order_service(order_id):
+    """Добавить в заказ услугу из справочника. Цена берётся из справочника на текущий момент."""
+    if orders.find_by_id(order_id) is None:
+        return jsonify({'error': 'Заказ не найден'}), 404
+
+    data = request.get_json(silent=True) or {}
+    service = services.find_by_id(to_int(data.get('service_id')) or 0)
+    if service is None:
+        return jsonify({'error': 'Выберите услугу'}), 400
+    quantity = to_int(data.get('quantity', 1))
+    if quantity is None or quantity < 1 or quantity > 100:
+        return jsonify({'error': 'Количество — от 1 до 100'}), 400
+    if orders.has_service(order_id, service['id']):
+        return jsonify({'error': 'Эта услуга уже есть в заказе'}), 409
+
+    orders.add_service(order_id, service['id'], quantity, service['price'])
+    return jsonify(orders.get_services(order_id)), 201
+
+
+@bp.delete('/<int:order_id>/services/<int:service_id>')
+@login_required
+def remove_order_service(order_id, service_id):
+    if not orders.has_service(order_id, service_id):
+        return jsonify({'error': 'Услуги нет в заказе'}), 404
+    orders.remove_service(order_id, service_id)
+    return jsonify(orders.get_services(order_id))

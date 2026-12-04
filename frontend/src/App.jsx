@@ -50,7 +50,7 @@ export default function App() {
         <Route path="/clients" element={<ClientsPage user={user} />} />
         <Route path="/clients/new" element={<ClientFormPage />} />
         <Route path="/clients/:id/edit" element={<ClientFormPage />} />
-        <Route path="/services" element={<ServicesPage />} />
+        <Route path="/services" element={<ServicesPage user={user} />} />
         {/* раздел «Сотрудники» — только администратору */}
         <Route path="/employees" element={isAdmin ? <EmployeesPage /> : <Navigate to="/orders" replace />} />
         <Route path="*" element={<NotFoundPage />} />

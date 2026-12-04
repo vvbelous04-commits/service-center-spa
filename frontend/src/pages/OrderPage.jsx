@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { api } from '../api.js'
 import Alert from '../components/Alert.jsx'
 import Button from '../components/Button.jsx'
+import OrderServices from '../components/OrderServices.jsx'
 import { inputClass } from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -110,6 +111,10 @@ export default function OrderPage({ user }) {
           <Button className="mt-3 w-full" onClick={saveStatus} disabled={status === order.status}>
             Сохранить статус
           </Button>
+        </div>
+
+        <div className="lg:col-span-2">
+          <OrderServices orderId={order.id} initialServices={order.services} />
         </div>
       </div>
     </>

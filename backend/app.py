@@ -3,7 +3,7 @@ from datetime import date, datetime
 from flask import Flask, jsonify
 from flask.json.provider import DefaultJSONProvider
 
-from routes import auth, clients, health, orders, reference
+from routes import auth, clients, health, orders, reference, services
 from security import check_csrf
 
 
@@ -32,6 +32,7 @@ app.register_blueprint(auth.bp)
 app.register_blueprint(clients.bp)
 app.register_blueprint(orders.bp)
 app.register_blueprint(reference.bp)
+app.register_blueprint(services.bp)
 
 # перед каждым запросом проверяем CSRF-токен (для POST, PUT, DELETE)
 app.before_request(check_csrf)
