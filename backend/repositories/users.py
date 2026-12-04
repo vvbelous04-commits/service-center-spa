@@ -22,3 +22,25 @@ def create(email, password_hash, full_name):
         (email, password_hash, full_name),
         fetch='one',
     )
+
+
+def get_list(search):
+    """Все пользователи для раздела «Сотрудники» с поиском по ФИО и email.
+
+    Сначала неактивные (ожидают активации), затем по ФИО.
+    """
+    where = ''
+    params = []
+    if search:
+        where = 'WHERE full_name ILIKE %s OR email ILIKE %s'
+        params = [f'%{search}%', f'%{search}%']
+    return db.query(f'SELECT {PUBLIC_FIELDS} FROM users {where} ORDER BY is_active, full_name', params)
+
+
+def set_active(user_id, is_active):
+    """Активирует или отключает учётную запись."""
+    return db.query(
+        f'UPDATE users SET is_active = %s WHERE id = %s RETURNING {PUBLIC_FIELDS}',
+        (is_active, user_id),
+        fetch='one',
+    )
