@@ -1,6 +1,7 @@
 from flask import Flask, jsonify
 
-from routes import health
+from routes import auth, health
+from security import check_csrf
 
 app = Flask(__name__)
 # загружаем настройки из config.py (секретный ключ сессии и параметры БД)
@@ -10,6 +11,10 @@ app.json.ensure_ascii = False
 
 # подключаем маршруты API
 app.register_blueprint(health.bp)
+app.register_blueprint(auth.bp)
+
+# перед каждым запросом проверяем CSRF-токен (для POST, PUT, DELETE)
+app.before_request(check_csrf)
 
 
 # ошибки API всегда возвращаются в JSON, а не HTML-страницей

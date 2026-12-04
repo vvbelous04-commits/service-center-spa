@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 
+import { api, setCsrfToken } from './api.js'
 import Layout from './components/Layout.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
@@ -11,16 +13,38 @@ import NotFoundPage from './pages/NotFoundPage.jsx'
 
 // Маршруты SPA: переходы между экранами без перезагрузки страницы
 export default function App() {
+  // текущий пользователь: undefined — ещё загружается, null — гость
+  const [user, setUser] = useState(undefined)
+
+  // при открытии приложения узнаём, вошёл ли пользователь, и получаем CSRF-токен
+  useEffect(() => {
+    api('GET', '/api/auth/me')
+      .then((result) => {
+        setCsrfToken(result.csrf_token)
+        setUser(result.user)
+      })
+      .catch(() => setUser(null))
+  }, [])
+
+  if (user === undefined) {
+    return <p className="p-8 text-center text-slate-500">Загрузка...</p>
+  }
+
+  const isAdmin = user && user.role === 'admin'
+
   return (
     <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route element={<Layout />}>
+      <Route path="/login" element={<LoginPage user={user} setUser={setUser} />} />
+      <Route path="/register" element={<RegisterPage user={user} />} />
+
+      {/* рабочие разделы доступны только после входа */}
+      <Route element={user ? <Layout user={user} setUser={setUser} /> : <Navigate to="/login" replace />}>
         <Route index element={<Navigate to="/orders" replace />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/clients" element={<ClientsPage />} />
         <Route path="/services" element={<ServicesPage />} />
-        <Route path="/employees" element={<EmployeesPage />} />
+        {/* раздел «Сотрудники» — только администратору */}
+        <Route path="/employees" element={isAdmin ? <EmployeesPage /> : <Navigate to="/orders" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
