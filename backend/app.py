@@ -1,9 +1,26 @@
-from flask import Flask, jsonify
+from datetime import date, datetime
 
-from routes import auth, clients, health
+from flask import Flask, jsonify
+from flask.json.provider import DefaultJSONProvider
+
+from routes import auth, clients, health, orders, reference
 from security import check_csrf
 
+
+class JSONProvider(DefaultJSONProvider):
+    """Даты в JSON-ответах — в формате ISO (2026-12-03T14:20:00).
+
+    Стандартный формат Flask помечает время как GMT, и браузер сдвигал бы его
+    на разницу часовых поясов.
+    """
+    def default(self, value):
+        if isinstance(value, (date, datetime)):
+            return value.isoformat()
+        return super().default(value)
+
+
 app = Flask(__name__)
+app.json = JSONProvider(app)
 # загружаем настройки из config.py (секретный ключ сессии и параметры БД)
 app.config.from_object('config')
 # русский текст в JSON-ответах выводится как есть, без \u-кодов
@@ -13,6 +30,8 @@ app.json.ensure_ascii = False
 app.register_blueprint(health.bp)
 app.register_blueprint(auth.bp)
 app.register_blueprint(clients.bp)
+app.register_blueprint(orders.bp)
+app.register_blueprint(reference.bp)
 
 # перед каждым запросом проверяем CSRF-токен (для POST, PUT, DELETE)
 app.before_request(check_csrf)

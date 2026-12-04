@@ -48,3 +48,38 @@ def validate_client(data):
     if email and (not EMAIL_RE.match(email) or len(email) > 100):
         return 'Некорректный email'
     return None
+
+
+# статусы заказа в порядке выполнения ремонта (совпадают с CHECK в базе)
+ORDER_STATUSES = ['принят', 'диагностика', 'в ремонте', 'готов', 'выдан', 'отменён']
+
+
+def to_int(value):
+    """Число из строки или числа; None, если это не целое число."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def validate_order(data):
+    """Проверяет поля заказа (кроме существования клиента, мастера и типа устройства).
+
+    Возвращает текст ошибки или None.
+    """
+    if to_int(data.get('client_id')) is None:
+        return 'Выберите клиента'
+    if to_int(data.get('device_type_id')) is None:
+        return 'Выберите тип устройства'
+    if data.get('master_id') not in (None, '') and to_int(data.get('master_id')) is None:
+        return 'Некорректный мастер'
+    model = clean(data.get('device_model'))
+    if not model:
+        return 'Укажите модель устройства'
+    if len(model) > 100:
+        return 'Модель не длиннее 100 символов'
+    if not clean(data.get('problem')):
+        return 'Опишите неисправность'
+    if 'status' in data and data['status'] not in ORDER_STATUSES:
+        return 'Некорректный статус'
+    return None

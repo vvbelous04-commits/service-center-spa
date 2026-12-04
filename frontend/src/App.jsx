@@ -6,6 +6,8 @@ import Layout from './components/Layout.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import OrdersPage from './pages/OrdersPage.jsx'
+import OrderPage from './pages/OrderPage.jsx'
+import OrderFormPage from './pages/OrderFormPage.jsx'
 import ClientsPage from './pages/ClientsPage.jsx'
 import ClientFormPage from './pages/ClientFormPage.jsx'
 import ServicesPage from './pages/ServicesPage.jsx'
@@ -42,6 +44,9 @@ export default function App() {
       <Route element={user ? <Layout user={user} setUser={setUser} /> : <Navigate to="/login" replace />}>
         <Route index element={<Navigate to="/orders" replace />} />
         <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/orders/new" element={<OrderFormPage />} />
+        <Route path="/orders/:id" element={<OrderPage user={user} />} />
+        <Route path="/orders/:id/edit" element={<OrderFormPage />} />
         <Route path="/clients" element={<ClientsPage user={user} />} />
         <Route path="/clients/new" element={<ClientFormPage />} />
         <Route path="/clients/:id/edit" element={<ClientFormPage />} />
