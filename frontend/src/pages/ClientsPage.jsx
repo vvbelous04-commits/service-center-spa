@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { api } from '../api.js'
 import Alert from '../components/Alert.jsx'
 import Button from '../components/Button.jsx'
+import { inputClass } from '../components/FormField.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import Pagination from '../components/Pagination.jsx'
 
@@ -60,7 +61,7 @@ export default function ClientsPage({ user }) {
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Поиск по ФИО или телефону"
-          className="w-full max-w-md rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
+          className={inputClass + ' max-w-md'}
         />
         <Button type="submit" variant="secondary">Найти</Button>
       </form>

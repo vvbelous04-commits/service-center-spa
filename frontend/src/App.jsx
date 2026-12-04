@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 
-import { api, setCsrfToken } from './api.js'
+import { api, setCsrfToken, setOnUnauthorized } from './api.js'
 import Layout from './components/Layout.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
@@ -27,6 +27,14 @@ export default function App() {
         setUser(result.user)
       })
       .catch(() => setUser(null))
+
+    // сессия завершилась во время работы: получаем новый CSRF-токен и переходим на страницу входа
+    setOnUnauthorized(() => {
+      api('GET', '/api/auth/me')
+        .then((result) => setCsrfToken(result.csrf_token))
+        .catch(() => {})
+        .finally(() => setUser(null))
+    })
   }, [])
 
   if (user === undefined) {
