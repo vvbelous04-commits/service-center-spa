@@ -1,0 +1,533 @@
+{
+  "info": {
+    "name": "Сервисный центр — REST API",
+    "description": "REST API веб-приложения «Сервисный центр». Все ответы в формате JSON.\n\nПорядок работы: запустить сервер (python app.py), выполнить «Текущий пользователь» (сохраняет CSRF-токен), затем «Вход (администратор)». Cookie сессии Postman хранит сам, CSRF-токен подставляется в заголовок X-CSRF-Token из переменной csrfToken.\n\nКоды ответов: 200/201 — успех; 400 — ошибка в данных; 401 — нужен вход; 403 — нет прав или неверный CSRF-токен; 404 — запись не найдена; 409 — конфликт (дубликат, связанные записи).\n\nЗапросы папок удобно выполнять по порядку (Run collection): созданные клиент, заказ и услуга сохраняются в переменные и удаляются в конце.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:5000"
+    },
+    {
+      "key": "csrfToken",
+      "value": ""
+    },
+    {
+      "key": "clientId",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "serviceId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Авторизация",
+      "item": [
+        {
+          "name": "Текущий пользователь",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me",
+            "description": "Текущий пользователь (user: null для гостя) и CSRF-токен. Токен сохраняется в переменную csrfToken."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('csrfToken', pm.response.json().csrf_token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Регистрация сотрудника",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Создаёт неактивную учётную запись сотрудника. 201 — создано; 400 — ошибка в данных; 409 — email уже занят.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Тестов Тест Тестович\",\n  \"email\": \"test{{$timestamp}}@example.com\",\n  \"password\": \"test123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Вход (администратор)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Вход по email и паролю. 401 — неверный email или пароль; 403 — учётная запись не активирована. После входа выдаётся новый CSRF-токен.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"admin123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('csrfToken', pm.response.json().csrf_token); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Клиенты",
+      "item": [
+        {
+          "name": "Список клиентов",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/clients?search=&page=1",
+            "description": "Поиск по ФИО и телефону (search), пагинация по 10 (page). Ответ: items, total, page, pages."
+          }
+        },
+        {
+          "name": "Создать клиента",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients",
+            "description": "ФИО и телефон обязательны, телефон уникальный. 409 — клиент с таким телефоном уже есть.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Клиентов Клиент\",\n  \"phone\": \"+7 (900) 000-00-01\",\n  \"email\": \"client@example.com\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('clientId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Клиент по id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}",
+            "description": "404 — клиент не найден."
+          }
+        },
+        {
+          "name": "Изменить клиента",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}",
+            "description": "Те же поля и проверки, что при создании.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Клиентов Клиент Иванович\",\n  \"phone\": \"+79000000001\",\n  \"email\": \"\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Справочники и услуги",
+      "item": [
+        {
+          "name": "Справочники для форм",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/reference",
+            "description": "Типы устройств, активные мастера и список статусов заказа."
+          }
+        },
+        {
+          "name": "Список услуг",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/services",
+            "description": "Справочник услуг с ценами (все сотрудники)."
+          }
+        },
+        {
+          "name": "Создать услугу",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/services",
+            "description": "Только администратор (иначе 403). Название уникальное, цена от 0.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Тестовая услуга {{$timestamp}}\",\n  \"price\": 1000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('serviceId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Изменить услугу",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/services/{{serviceId}}",
+            "description": "Только администратор. Цены в уже оформленных заказах не меняются.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Тестовая услуга {{$timestamp}}\",\n  \"price\": 1200\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Заказы",
+      "item": [
+        {
+          "name": "Список заказов",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders?search=&status=&master_id=&device_type_id=&page=1",
+            "description": "Поиск (search) по номеру заказа, ФИО и телефону клиента, модели; фильтры: status, master_id, device_type_id; пагинация page. Новые заказы первыми."
+          }
+        },
+        {
+          "name": "Создать заказ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders",
+            "description": "Приём устройства в ремонт. Новый заказ всегда со статусом «принят». master_id необязателен (только активный сотрудник).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"{{clientId}}\",\n  \"device_type_id\": 1,\n  \"master_id\": 2,\n  \"device_model\": \"iPhone 12\",\n  \"problem\": \"Не включается\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('orderId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Заказ по id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}",
+            "description": "Заказ с клиентом, типом устройства, мастером и списком услуг."
+          }
+        },
+        {
+          "name": "Изменить заказ",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}",
+            "description": "Полное редактирование заказа, включая статус.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"{{clientId}}\",\n  \"device_type_id\": 1,\n  \"master_id\": 3,\n  \"device_model\": \"iPhone 12\",\n  \"problem\": \"Не включается после падения\",\n  \"status\": \"диагностика\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Сменить статус",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/status",
+            "description": "Статусы: принят, диагностика, в ремонте, готов, выдан, отменён.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"в ремонте\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Добавить услугу в заказ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/services",
+            "description": "Цена копируется из справочника. 409 — услуга уже есть в заказе. Количество 1–100.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_id\": \"{{serviceId}}\",\n  \"quantity\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Убрать услугу из заказа",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/services/{{serviceId}}",
+            "description": "Возвращает оставшиеся услуги заказа."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сотрудники (администратор)",
+      "item": [
+        {
+          "name": "Список сотрудников",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users?search=",
+            "description": "Только администратор. Поиск по ФИО и email; сначала неактивные."
+          }
+        },
+        {
+          "name": "Активировать сотрудника",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/4/active",
+            "description": "Только администратор. Администратора отключить нельзя (400).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Отключить сотрудника",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/users/4/active",
+            "description": "Отключённый сотрудник сразу теряет доступ (401 на следующем запросе).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": false\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Удаление (администратор)",
+      "item": [
+        {
+          "name": "Удалить заказ",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}",
+            "description": "Только администратор (сотруднику — 403). Услуги заказа удаляются вместе с ним."
+          }
+        },
+        {
+          "name": "Удалить услугу",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/services/{{serviceId}}",
+            "description": "Только администратор. 409 — услуга используется в заказах."
+          }
+        },
+        {
+          "name": "Удалить клиента",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/clients/{{clientId}}",
+            "description": "Только администратор. 409 — у клиента есть заказы."
+          }
+        },
+        {
+          "name": "Выход",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Завершает сессию и выдаёт новый CSRF-токен гостя."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) { pm.collectionVariables.set('csrfToken', pm.response.json().csrf_token); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
